@@ -22,6 +22,7 @@ export default function Page(){
   const [secaoArtes,setSecaoArtes]=useState(null);
   const [artesUser,setArtesUser]=useState(null);
   const iframeRef = useRef(null);
+  const pendingLoginRef = useRef(false);
 
   const [salas,setSalas]=useState([]);
   const [reservas,setReservas]=useState([]);
@@ -342,7 +343,7 @@ export default function Page(){
                 ))}
                 {!artesUser?(
                   <button style={{background:"none",border:"none",textAlign:"left",padding:"8px 10px",borderRadius:8,fontWeight:500,fontSize:13,cursor:"pointer",color:"var(--ink)",display:"flex",alignItems:"center",gap:7}}
-                    onClick={()=>{irParaArtes("formulario");setTimeout(()=>{if(iframeRef.current?.contentWindow){iframeRef.current.contentWindow.postMessage({type:"adl_open_login"},"*");}},800);}}>
+                    onClick={()=>{pendingLoginRef.current=true;irParaArtes("formulario");}}>
                     <span>👤</span> Acesso à Equipe
                   </button>
                 ):(
@@ -462,7 +463,7 @@ export default function Page(){
           )}
           {artesAberto&&secaoArtes&&(
             <div style={{width:"100%",height:"calc(100vh - 86px)",display:"flex",flexDirection:"column"}}>
-              <iframe ref={iframeRef} src={`/artes.html${secaoArtes==="formulario"||secaoArtes.startsWith("g-")||secaoArtes==="equipe"?"":secaoArtes==="historico"?"?tab=historico":""}`} key="artes-frame" style={{width:"100%",flex:1,border:"none",display:"block"}} title="Solicitação de Artes"/>
+              <iframe ref={iframeRef} src={`/artes.html${secaoArtes==="formulario"||secaoArtes.startsWith("g-")||secaoArtes==="equipe"?"":secaoArtes==="historico"?"?tab=historico":""}`} key="artes-frame" style={{width:"100%",flex:1,border:"none",display:"block"}} title="Solicitação de Artes" onLoad={()=>{if(pendingLoginRef.current){pendingLoginRef.current=false;setTimeout(()=>{if(iframeRef.current?.contentWindow)iframeRef.current.contentWindow.postMessage({type:"adl_open_login"},"*");},200);}}}/>
             </div>
           )}
 
