@@ -19,7 +19,7 @@ export async function POST(request) {
   }
 
   const body = await request.json();
-  const chaves = ["email_from", "email_admin", "limite_dias", "email_mensagem"];
+  const chaves = ["email_from", "email_admin", "limite_dias", "antecedencia_horas", "email_mensagem"];
 
   for (const chave of chaves) {
     if (body[chave] !== undefined) {
