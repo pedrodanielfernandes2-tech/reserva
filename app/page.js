@@ -55,6 +55,8 @@ export default function Page(){
 
   const [formSala,setFormSala]=useState({nome:"",tipo:"Sala",capacidade:0,cor:"#0E8E89"});
   const [erroSala,setErroSala]=useState("");
+  const [fotoSalvando,setFotoSalvando]=useState({}); // { [id]: "salvando"|"ok"|"erro" }
+  const [fotoValores,setFotoValores]=useState({});   // { [id]: string } — valor atual do input
 
   const [formBloqueio,setFormBloqueio]=useState({sala_nome:"",dia_semana:"0",hora_inicio:"",hora_fim:"",descricao:""});
   const [erroBloqueio,setErroBloqueio]=useState("");
@@ -75,7 +77,7 @@ export default function Page(){
   const [eventosPreview,setEventosPreview]=useState(null);
   const [salvandoEventos,setSalvandoEventos]=useState(false);
 
-  const carregarSalas=useCallback(async()=>{try{const r=await fetch("/api/salas");const d=await r.json();setSalas(Array.isArray(d)?d:[]);setSalaAtiva(p=>p||(Array.isArray(d)&&d[0]?d[0].nome:null));}catch(e){}});
+  const carregarSalas=useCallback(async()=>{try{const r=await fetch("/api/salas");const d=await r.json();if(Array.isArray(d)){setSalas(d);setSalaAtiva(p=>p||(d[0]?d[0].nome:null));setFotoValores(prev=>{const novo={...prev};d.forEach(s=>{if(!(s.id in prev))novo[s.id]=s.foto_url||"";});return novo;});}else{setSalas([]);}}catch(e){}});
   // Passa anoMin para evitar baixar reservas passadas desnecessariamente
   const carregarReservas=useCallback(async()=>{try{const anoMin=new Date().getFullYear();const r=await fetch(`/api/reservas?anoMin=${anoMin}`);const d=await r.json();setReservas(Array.isArray(d)?d:[]);}catch(e){}});
   const carregarBloqueios=useCallback(async()=>{try{const r=await fetch("/api/bloqueios");const d=await r.json();setBloqueios(Array.isArray(d)?d:[]);}catch(e){}});
@@ -198,7 +200,7 @@ export default function Page(){
     if(troca<0||troca>=novas.length)return;
     [novas[idx],novas[troca]]=[novas[troca],novas[idx]];
     setSalas(novas); // atualiza imediatamente na UI
-    await fetch("/api/salas-reorder",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:novas.map(s=>s.id)})});
+    await fetch("/api/salas/reorder",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:novas.map(s=>s.id)})});
   }
 
   async function cadastrarBloqueio(){setErroBloqueio("");if(!formBloqueio.sala_nome||!formBloqueio.hora_inicio||!formBloqueio.hora_fim){setErroBloqueio("Preencha todos os campos.");return;}
@@ -943,14 +945,27 @@ export default function Page(){
                             <div className="info" style={{flex:1}}>
                               <b>{s.nome}</b>
                               <span>{s.tipo}{s.capacidade>0?` · 👥 ${s.capacidade} pessoas`:""}</span>
-                              <input type="url" placeholder="URL da foto (opcional)" defaultValue={s.foto_url||""}
-                                onBlur={async e=>{
-                                  const url=e.target.value.trim();
-                                  if(url===(s.foto_url||"")) return;
-                                  setSalas(prev=>prev.map(x=>x.id===s.id?{...x,foto_url:url}:x));
-                                  await fetch(`/api/salas/${s.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({foto_url:url})});
-                                }}
-                                style={{fontSize:11,padding:"3px 7px",borderRadius:6,border:"1px solid var(--border)",background:"var(--surface-soft)",color:"var(--ink-soft)",marginTop:4,width:"100%"}}/>
+                              <div style={{display:"flex",alignItems:"center",gap:4,marginTop:4}}>
+                                <input type="url" placeholder="URL da foto (opcional)"
+                                  value={fotoValores[s.id]??s.foto_url??""}
+                                  onChange={e=>setFotoValores(prev=>({...prev,[s.id]:e.target.value}))}
+                                  onKeyDown={async e=>{if(e.key==="Enter"){e.preventDefault();e.target.blur();}}}
+                                  onBlur={async e=>{
+                                    const url=(fotoValores[s.id]??e.target.value).trim();
+                                    if(url===(s.foto_url||"")) return;
+                                    setFotoSalvando(p=>({...p,[s.id]:"salvando"}));
+                                    try{
+                                      setSalas(prev=>prev.map(x=>x.id===s.id?{...x,foto_url:url}:x));
+                                      const r=await fetch(`/api/salas/${s.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({foto_url:url})});
+                                      setFotoSalvando(p=>({...p,[s.id]:r.ok?"ok":"erro"}));
+                                    }catch{setFotoSalvando(p=>({...p,[s.id]:"erro"}));}
+                                    setTimeout(()=>setFotoSalvando(p=>({...p,[s.id]:null})),2500);
+                                  }}
+                                  style={{fontSize:11,padding:"3px 7px",borderRadius:6,border:"1px solid var(--border)",background:"var(--surface-soft)",color:"var(--ink-soft)",flex:1}}/>
+                                {fotoSalvando[s.id]==="salvando"&&<span style={{fontSize:11,color:"var(--ink-soft)"}}>⏳</span>}
+                                {fotoSalvando[s.id]==="ok"&&<span style={{fontSize:11,color:"#16a34a",fontWeight:700}}>✓</span>}
+                                {fotoSalvando[s.id]==="erro"&&<span style={{fontSize:11,color:"#dc2626",fontWeight:700}}>!</span>}
+                              </div>
                             </div>
                             <div style={{display:"flex",flexDirection:"column",gap:2,marginRight:4}}>
                               <button type="button" onClick={()=>reordenarSala(idx,-1)} disabled={idx===0}
