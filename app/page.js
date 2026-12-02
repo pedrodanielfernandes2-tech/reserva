@@ -93,14 +93,19 @@ export default function Page(){
       if(!e.data||!e.data.type) return;
       if(e.data.type==="adl_login"){
         setArtesUser({nome:e.data.nome,isAdmin:Boolean(e.data.isAdmin)});
-        // Após login, navega automaticamente para Solicitações (admin)
-        setSecaoArtes("g-solic");
-        setTimeout(()=>{
-          if(iframeRef.current?.contentWindow)
-            iframeRef.current.contentWindow.postMessage({type:"adl_goto",tab:"g-solic"},"*");
-        },300);
+        // Só redireciona para Solicitações se o usuário clicou em "Acesso à Equipe"
+        setSecaoArtes(prev=>{
+          if(prev==="equipe"){
+            setTimeout(()=>{
+              if(iframeRef.current?.contentWindow)
+                iframeRef.current.contentWindow.postMessage({type:"adl_goto",tab:"g-solic"},"*");
+            },300);
+            return "g-solic";
+          }
+          return prev;
+        });
       }
-      if(e.data.type==="adl_logout"){setArtesUser(null);setSecaoArtes("formulario");}
+      if(e.data.type==="adl_logout") setArtesUser(null);
     }
     window.addEventListener("message",onMsg);
     return ()=>window.removeEventListener("message",onMsg);
