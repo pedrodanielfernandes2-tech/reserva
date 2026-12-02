@@ -57,6 +57,7 @@ export default function Page(){
   const [erroSala,setErroSala]=useState("");
   const [fotoSalvando,setFotoSalvando]=useState({}); // { [id]: "salvando"|"ok"|"erro" }
   const [fotoValores,setFotoValores]=useState({});   // { [id]: string } — valor atual do input
+  const [capValores,setCapValores]=useState({});     // { [id]: number } — capacidade editável
 
   const [formBloqueio,setFormBloqueio]=useState({sala_nome:"",dia_semana:"0",hora_inicio:"",hora_fim:"",descricao:""});
   const [erroBloqueio,setErroBloqueio]=useState("");
@@ -77,7 +78,7 @@ export default function Page(){
   const [eventosPreview,setEventosPreview]=useState(null);
   const [salvandoEventos,setSalvandoEventos]=useState(false);
 
-  const carregarSalas=useCallback(async()=>{try{const r=await fetch("/api/salas");const d=await r.json();if(Array.isArray(d)){setSalas(d);setSalaAtiva(p=>p||(d[0]?d[0].nome:null));setFotoValores(prev=>{const novo={...prev};d.forEach(s=>{if(!(s.id in prev))novo[s.id]=s.foto_url||"";});return novo;});}else{setSalas([]);}}catch(e){}});
+  const carregarSalas=useCallback(async()=>{try{const r=await fetch("/api/salas");const d=await r.json();if(Array.isArray(d)){setSalas(d);setSalaAtiva(p=>p||(d[0]?d[0].nome:null));setFotoValores(prev=>{const novo={...prev};d.forEach(s=>{if(!(s.id in prev))novo[s.id]=s.foto_url||"";});return novo;});setCapValores(prev=>{const novo={...prev};d.forEach(s=>{if(!(s.id in prev))novo[s.id]=s.capacidade||0;});return novo;});}else{setSalas([]);}}catch(e){}});
   // Passa anoMin para evitar baixar reservas passadas desnecessariamente
   const carregarReservas=useCallback(async()=>{try{const anoMin=new Date().getFullYear();const r=await fetch(`/api/reservas?anoMin=${anoMin}`);const d=await r.json();setReservas(Array.isArray(d)?d:[]);}catch(e){}});
   const carregarBloqueios=useCallback(async()=>{try{const r=await fetch("/api/bloqueios");const d=await r.json();setBloqueios(Array.isArray(d)?d:[]);}catch(e){}});
@@ -944,7 +945,22 @@ export default function Page(){
                               style={{width:28,height:28,borderRadius:6,border:"none",cursor:"pointer",padding:0,flexShrink:0}}/>
                             <div className="info" style={{flex:1}}>
                               <b>{s.nome}</b>
-                              <span>{s.tipo}{s.capacidade>0?` · 👥 ${s.capacidade} pessoas`:""}</span>
+                              <span>{s.tipo}</span>
+                              <div style={{display:"flex",alignItems:"center",gap:6,marginTop:4}}>
+                                <label style={{fontSize:11,color:"var(--ink-soft)",whiteSpace:"nowrap"}}>👥 Capacidade</label>
+                                <input type="number" min="0" placeholder="0"
+                                  value={capValores[s.id]??s.capacidade??0}
+                                  onChange={e=>setCapValores(p=>({...p,[s.id]:parseInt(e.target.value)||0}))}
+                                  onBlur={async e=>{
+                                    const val=parseInt(e.target.value)||0;
+                                    if(val===(s.capacidade||0)) return;
+                                    setSalas(prev=>prev.map(x=>x.id===s.id?{...x,capacidade:val}:x));
+                                    await fetch(`/api/salas/${s.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({capacidade:val})});
+                                  }}
+                                  onKeyDown={e=>{if(e.key==="Enter")e.target.blur();}}
+                                  style={{fontSize:11,padding:"3px 7px",borderRadius:6,border:"1px solid var(--border)",background:"var(--surface-soft)",color:"var(--ink-soft)",width:70}}/>
+                                <span style={{fontSize:11,color:"var(--ink-soft)"}}>pessoas</span>
+                              </div>
                               <div style={{display:"flex",alignItems:"center",gap:4,marginTop:4}}>
                                 <input type="url" placeholder="URL da foto (opcional)"
                                   value={fotoValores[s.id]??s.foto_url??""}
