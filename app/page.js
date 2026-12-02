@@ -52,7 +52,6 @@ export default function Page(){
   const [modalExcluir,setModalExcluir]=useState(null);
   const [modalFotoSala,setModalFotoSala]=useState(null);
   const [temaEscuro,setTemaEscuro]=useState(false);
-  const [menuRecolhido,setMenuRecolhido]=useState(false);
   const [buscaGeral,setBuscaGeral]=useState("");
 
   const [formSala,setFormSala]=useState({nome:"",tipo:"Sala",capacidade:0,cor:"#0E8E89"});
@@ -111,10 +110,9 @@ export default function Page(){
     return ()=>window.removeEventListener("message",onMsg);
   },[]);
 
-  // Tema escuro + menu recolhido — carrega preferências salvas
+  // Tema escuro — carrega preferência salva
   useEffect(()=>{
     try{const s=localStorage.getItem("adl_tema");if(s==="escuro")setTemaEscuro(true);}catch(e){}
-    try{const m=localStorage.getItem("adl_menu");if(m==="recolhido")setMenuRecolhido(true);}catch(e){}
   },[]);
 
   // Aplica tema escuro no documento e sincroniza com iframe
@@ -342,12 +340,7 @@ export default function Page(){
 
       <div className="layout">
         {(secao!=="home"||artesAberto)&&(
-        <>
-        <button className={"menu-toggle"+(menuRecolhido?" recolhido":"")} title={menuRecolhido?"Expandir menu":"Recolher menu"}
-          onClick={()=>{const v=!menuRecolhido;setMenuRecolhido(v);try{localStorage.setItem("adl_menu",v?"recolhido":"aberto");}catch(e){}}}>
-          {menuRecolhido?"›":"‹"}
-        </button>
-        <aside className={"sidebar"+(menuRecolhido?" recolhido":"")}>
+        <aside className="sidebar">
           <div className="sidebar-top">
             <div className="sidebar-eyebrow">Menu</div>
             <button className={"nav-btn"+(artesAberto?" active":"")} onClick={()=>{ setArtesAberto(a=>!a); if(!artesAberto){ irParaArtes("formulario"); } }}>
@@ -445,7 +438,6 @@ export default function Page(){
           </div>
           <div className="versiculo-box"><strong>Versículo do Dia</strong><span>{versiculo}</span></div>
         </aside>
-        </>
         )}
 
         <main className="content" style={artesAberto?{padding:0,overflow:"hidden"}:secao==="home"?{display:"flex",alignItems:"center",justifyContent:"center",minHeight:"calc(100vh - 80px)"}:{}}>
