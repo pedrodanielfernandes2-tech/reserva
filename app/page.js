@@ -343,7 +343,17 @@ export default function Page(){
                 ))}
                 {!artesUser?(
                   <button style={{background:"none",border:"none",textAlign:"left",padding:"8px 10px",borderRadius:8,fontWeight:500,fontSize:13,cursor:"pointer",color:"var(--ink)",display:"flex",alignItems:"center",gap:7}}
-                    onClick={()=>{pendingLoginRef.current=true;irParaArtes("formulario");}}>
+                    onClick={()=>{
+                      pendingLoginRef.current=true;
+                      irParaArtes("formulario");
+                      // Se o iframe já está carregado, envia direto; onLoad é backup para 1ª carga
+                      setTimeout(()=>{
+                        if(iframeRef.current?.contentWindow && pendingLoginRef.current){
+                          pendingLoginRef.current=false;
+                          iframeRef.current.contentWindow.postMessage({type:"adl_open_login"},"*");
+                        }
+                      },400);
+                    }}>
                     <span>👤</span> Acesso à Equipe
                   </button>
                 ):(
