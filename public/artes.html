@@ -1872,6 +1872,12 @@ window.addEventListener('message', function(e){
   if(e.data.type === 'adl_open_login'){
     if(typeof switchTab === 'function') switchTab('gestao');
     setTimeout(function(){
+      // Se já está logado, vai direto ao painel e recarrega dados
+      if(typeof _gUser !== 'undefined' && _gUser){
+        if(typeof carregarGSolic === 'function') carregarGSolic(true);
+        return;
+      }
+      // Caso contrário, abre o modal de login
       var btn = document.getElementById('btn-abrir-login') || document.querySelector('.btn-login-equipe');
       if(btn) btn.click();
     }, 400);

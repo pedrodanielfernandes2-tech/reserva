@@ -91,8 +91,16 @@ export default function Page(){
   useEffect(()=>{
     function onMsg(e){
       if(!e.data||!e.data.type) return;
-      if(e.data.type==="adl_login") setArtesUser({nome:e.data.nome,isAdmin:Boolean(e.data.isAdmin)});
-      if(e.data.type==="adl_logout") setArtesUser(null);
+      if(e.data.type==="adl_login"){
+        setArtesUser({nome:e.data.nome,isAdmin:Boolean(e.data.isAdmin)});
+        // Após login, navega automaticamente para Solicitações (admin)
+        setSecaoArtes("g-solic");
+        setTimeout(()=>{
+          if(iframeRef.current?.contentWindow)
+            iframeRef.current.contentWindow.postMessage({type:"adl_goto",tab:"g-solic"},"*");
+        },300);
+      }
+      if(e.data.type==="adl_logout"){setArtesUser(null);setSecaoArtes("formulario");}
     }
     window.addEventListener("message",onMsg);
     return ()=>window.removeEventListener("message",onMsg);
@@ -349,11 +357,13 @@ export default function Page(){
                   </button>
                 ))}
                 {!artesUser?(
-                  <button style={{background:"none",border:"none",textAlign:"left",padding:"8px 10px",borderRadius:8,fontWeight:500,fontSize:13,cursor:"pointer",color:"var(--ink)",display:"flex",alignItems:"center",gap:7}}
+                  <button style={{background:secaoArtes==="equipe"?"var(--surface-soft)":"none",border:"none",textAlign:"left",padding:"8px 10px",borderRadius:8,fontWeight:secaoArtes==="equipe"?700:500,fontSize:13,cursor:"pointer",color:"var(--ink)",display:"flex",alignItems:"center",gap:7}}
                     onClick={()=>{
+                      setSecaoArtes("equipe");
+                      setArtesAberto(true);
+                      setSecao(null);
                       pendingLoginRef.current=true;
-                      irParaArtes("formulario");
-                      // Se o iframe já está carregado, envia direto; onLoad é backup para 1ª carga
+                      // Se iframe já carregado, envia direto; onLoad é backup p/ 1ª carga
                       setTimeout(()=>{
                         if(iframeRef.current?.contentWindow && pendingLoginRef.current){
                           pendingLoginRef.current=false;
