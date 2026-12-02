@@ -1048,8 +1048,8 @@ select.st-sel{min-width:128px}
     <div class="login-field"><label>Congregação</label>
       <select id="e-congregacao" style="background:var(--sur2);border:1.5px solid var(--bor);border-radius:var(--r-sm);padding:10px 14px;font-size:14px;font-family:Inter,sans-serif;outline:none;width:100%">
         <option value="">Selecione…</option>
-        <option>Cavalli</option><option>Colinas São José</option><option>Estiva</option>
-        <option>Igreja Sede</option><option>Lago Azul</option><option>Monterrey</option>
+        <option>Sede</option><option>Cavalli</option><option>Colinas São José</option>
+        <option>Estiva</option><option>Lago Azul</option><option>Monterrey</option>
       </select>
     </div>
     <div class="login-field"><label>Solicitante</label>
@@ -1088,9 +1088,10 @@ select.st-sel{min-width:128px}
       </select>
     </div>
     <div id="m-editar-err" style="display:none;background:#fef2f2;border:1px solid #fecaca;border-radius:var(--r-sm);padding:10px;font-size:13px;color:#dc2626;margin-bottom:10px"></div>
-    <div style="display:flex;gap:10px;margin-top:4px">
-      <button class="pok" style="flex:1" onclick="salvarEdicao()">💾 Salvar Alterações</button>
-      <button class="pok" style="flex:1;background:transparent;color:var(--tm);border:1.5px solid var(--bor)" onclick="document.getElementById('m-editar').classList.remove('on')">Cancelar</button>
+    <div style="display:flex;gap:10px;margin-top:4px;flex-wrap:wrap">
+      <button class="pok" style="flex:1;min-width:120px" onclick="salvarEdicao()">💾 Salvar</button>
+      <button class="pok" style="flex:1;min-width:100px;background:transparent;color:var(--tm);border:1.5px solid var(--bor)" onclick="document.getElementById('m-editar').classList.remove('on')">Cancelar</button>
+      <button class="pok" id="btn-reenviar-email" style="width:100%;background:linear-gradient(135deg,#0d9488,#14b8a6)" onclick="reenviarEmailEdicao()">📧 Reenviar Email</button>
     </div>
   </div>
 </div>
@@ -1845,7 +1846,6 @@ function toggleTheme(){
 window.addEventListener('message', function(e){
   if(!e.data || !e.data.type) return;
 
-  // Sincroniza tema escuro
   if(e.data.type === 'adl_tema'){
     var escuro = Boolean(e.data.escuro);
     var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -1853,7 +1853,6 @@ window.addEventListener('message', function(e){
     return;
   }
 
-  // Navega para uma aba
   if(e.data.type === 'adl_goto'){
     var tab = e.data.tab;
     if(tab === 'formulario' || tab === 'historico'){
@@ -1870,7 +1869,6 @@ window.addEventListener('message', function(e){
     return;
   }
 
-  // Abre modal de login da equipe
   if(e.data.type === 'adl_open_login'){
     if(typeof switchTab === 'function') switchTab('gestao');
     setTimeout(function(){
@@ -3306,6 +3304,48 @@ function abrirEditar(id){
   document.getElementById('m-editar').classList.add('on');
 }
 
+async function reenviarEmailEdicao(){
+  if(!_editarId) return;
+  var btn = document.getElementById('btn-reenviar-email');
+  var orig = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '⏳ Enviando…';
+  try {
+    var row = _gSolic.find(function(s){ return s.id===_editarId; });
+    if(!row) throw new Error('Solicitação não encontrada');
+    var resp = await fetch(SUPA_URL+'/functions/v1/enviar-notificacao', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPA_KEY,'apikey':SUPA_KEY},
+      body: JSON.stringify({
+        tipo: 'nova_solicitacao',
+        solicitacao_id: row.id,
+        num: row.num || row.id,
+        nome_trabalho: row.nome_trabalho || '',
+        congregacao:   row.congregacao || '',
+        solicitante:   row.solicitante || '',
+        data_solic:    row.data_solic || '',
+        local:         row.local || '',
+        tema:          row.tema || '',
+        referencia:    row.referencia || '',
+        datas:         row.datas || '',
+        pregadores:    row.pregadores || '',
+        paleta_cores:  row.paleta_cores || '',
+        mais_info:     row.mais_info || '',
+        status:        row.status || 'Aguardando'
+      })
+    });
+    var json = await resp.json();
+    if(!resp.ok || json.error) throw new Error(json.error || 'Erro desconhecido');
+    toast('Email reenviado com sucesso! ✉️');
+    document.getElementById('m-editar').classList.remove('on');
+  } catch(e) {
+    toast('Erro ao reenviar: ' + e.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = orig;
+  }
+}
+
 async function salvarEdicao(){
   if(!_editarId) return;
   var err = document.getElementById('m-editar-err');
@@ -3362,15 +3402,12 @@ async function salvarEdicao(){
 
 <!-- ── Estilos e lógica quando embutido como iframe ── -->
 <style>
-  /* Oculta navegação de abas quando dentro do iframe do sistema de Reservas */
   .adl-embedded #tab-nav { display: none !important; }
   .adl-embedded .wrap { padding-top: 0 !important; }
-  /* Botão voltar (visível apenas fora do iframe) */
   .adl-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; font-size: 13px; font-weight: 600; color: var(--teal2); background: none; border: none; cursor: pointer; padding: 0; }
   .adl-back:hover { text-decoration: underline; }
 </style>
 <script>
-  // Detecta se está dentro de iframe do sistema de Reservas
   (function(){
     try {
       if(window.self !== window.top){
@@ -3379,7 +3416,6 @@ async function salvarEdicao(){
     } catch(e) {
       document.documentElement.classList.add('adl-embedded');
     }
-    // Lê parâmetro ?tab= na URL para abrir aba específica
     var params = new URLSearchParams(window.location.search);
     var tabParam = params.get('tab');
     if(tabParam && typeof switchTab === 'function'){
