@@ -52,6 +52,7 @@ export default function Page(){
   const [modalExcluir,setModalExcluir]=useState(null);
   const [modalFotoSala,setModalFotoSala]=useState(null);
   const [temaEscuro,setTemaEscuro]=useState(false);
+  const [menuRecolhido,setMenuRecolhido]=useState(false);
   const [buscaGeral,setBuscaGeral]=useState("");
 
   const [formSala,setFormSala]=useState({nome:"",tipo:"Sala",capacidade:0,cor:"#0E8E89"});
@@ -110,9 +111,10 @@ export default function Page(){
     return ()=>window.removeEventListener("message",onMsg);
   },[]);
 
-  // Tema escuro — carrega preferência salva
+  // Tema escuro + menu — carrega preferências salvas
   useEffect(()=>{
     try{const s=localStorage.getItem("adl_tema");if(s==="escuro")setTemaEscuro(true);}catch(e){}
+    try{if(localStorage.getItem("adl_menu")==="recolhido")setMenuRecolhido(true);}catch(e){}
   },[]);
 
   // Aplica tema escuro no documento e sincroniza com iframe
@@ -339,10 +341,20 @@ export default function Page(){
       </header>
 
       <div className="layout">
-        {(secao!=="home"||artesAberto)&&(
-        <aside className="sidebar">
+        {(secao!=="home"||artesAberto)&&(<>
+        {/* Tab lateral para expandir quando menu recolhido */}
+        {menuRecolhido&&(
+          <div className="sidebar-tab visivel" onClick={()=>{setMenuRecolhido(false);try{localStorage.setItem("adl_menu","aberto");}catch(e){}}}>
+            <span style={{fontSize:16,marginBottom:6}}>›</span>
+            <span className="sidebar-tab-label">Menu</span>
+          </div>
+        )}
+        <aside className={"sidebar"+(menuRecolhido?" recolhido":"")}>
           <div className="sidebar-top">
-            <div className="sidebar-eyebrow">Menu</div>
+            <div className="sidebar-header">
+              <div className="sidebar-eyebrow" style={{margin:0}}>Menu</div>
+              <button className="btn-recolher" title="Recolher menu" onClick={()=>{setMenuRecolhido(true);try{localStorage.setItem("adl_menu","recolhido");}catch(e){}}}>‹</button>
+            </div>
             <button className={"nav-btn"+(artesAberto?" active":"")} onClick={()=>{ setArtesAberto(a=>!a); if(!artesAberto){ irParaArtes("formulario"); } }}>
               <span className="ico">🎨</span> Solicitação de Artes
               <span style={{marginLeft:"auto",fontSize:10,opacity:.65}}>{artesAberto?"▲":"▼"}</span>
@@ -438,7 +450,7 @@ export default function Page(){
           </div>
           <div className="versiculo-box"><strong>Versículo do Dia</strong><span>{versiculo}</span></div>
         </aside>
-        )}
+        </>)}
 
         <main className="content" style={artesAberto?{padding:0,overflow:"hidden"}:secao==="home"?{display:"flex",alignItems:"center",justifyContent:"center",minHeight:"calc(100vh - 80px)"}:{}}>
 
