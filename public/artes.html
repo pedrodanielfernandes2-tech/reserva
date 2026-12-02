@@ -95,7 +95,7 @@ body{
   padding:40px 20px 90px;
   -webkit-font-smoothing:antialiased;
 }
-.wrap{max-width:960px;margin:0 auto;position:relative}
+.wrap{max-width:100%;margin:0 auto;position:relative}
 
 /* ══ Banner — hero 3D ══ */
 .banner{
@@ -3404,6 +3404,8 @@ async function salvarEdicao(){
 <style>
   .adl-embedded #tab-nav { display: none !important; }
   .adl-embedded .wrap { padding-top: 0 !important; }
+  /* Quando embutido, remove padding lateral do body para usar tela toda */
+  .adl-embedded body { padding-left: 0 !important; padding-right: 0 !important; padding-top: 12px !important; }
   .adl-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; font-size: 13px; font-weight: 600; color: var(--teal2); background: none; border: none; cursor: pointer; padding: 0; }
   .adl-back:hover { text-decoration: underline; }
 </style>
