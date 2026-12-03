@@ -390,7 +390,7 @@ export default function Page(){
                     <div style={{fontSize:11,color:"var(--primary-dark)",padding:"6px 10px 2px",fontWeight:800,letterSpacing:".4px",background:"var(--surface-soft)",borderRadius:8,margin:"2px 0"}}>
                       👋 {artesUser.nome.split(" ")[0]}
                     </div>
-                    {[["g-solic","📋","Solicitações"],["g-audit","🕓","Auditoria"],["g-users","👥","Usuários"],["g-email","⚙️","Configuração"]].map(([id,ico,label])=>(
+                    {(!artesUser.isAdmin?[["g-solic","📋","Solicitações"],["g-audit","🕓","Auditoria"]]:[]).map(([id,ico,label])=>(
                       <button key={id} style={{background:secaoArtes===id?"var(--surface-soft)":"none",border:"none",textAlign:"left",padding:"8px 10px",borderRadius:8,fontWeight:secaoArtes===id?700:500,fontSize:13,cursor:"pointer",color:"var(--ink)",display:"flex",alignItems:"center",gap:7}} onClick={()=>irParaArtes(id)}>
                         <span>{ico}</span> {label}
                       </button>
