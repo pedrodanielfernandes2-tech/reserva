@@ -1872,9 +1872,10 @@ window.addEventListener('message', function(e){
   if(e.data.type === 'adl_open_login'){
     if(typeof switchTab === 'function') switchTab('gestao');
     setTimeout(function(){
-      // Se já está logado, vai direto ao painel e recarrega dados
+      // Se já está logado, reinicia o painel (nome, UI) e recarrega dados
       if(typeof _gUser !== 'undefined' && _gUser){
-        if(typeof carregarGSolic === 'function') carregarGSolic(true);
+        if(typeof iniciarGestao === 'function') iniciarGestao();
+        else if(typeof carregarGSolic === 'function') carregarGSolic(true);
         return;
       }
       // Caso contrário, abre o modal de login
