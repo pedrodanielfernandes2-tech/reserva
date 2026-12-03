@@ -1878,9 +1878,12 @@ window.addEventListener('message', function(e){
         else if(typeof carregarGSolic === 'function') carregarGSolic(true);
         return;
       }
-      // Caso contrário, abre o modal de login
-      var btn = document.getElementById('btn-abrir-login') || document.querySelector('.btn-login-equipe');
-      if(btn) btn.click();
+      // Caso contrário, abre o modal de login (abrirLoginEquipe existe sempre)
+      if(typeof abrirLoginEquipe === 'function') abrirLoginEquipe();
+      else {
+        var btn = document.getElementById('btn-abrir-login') || document.querySelector('.btn-login-equipe');
+        if(btn) btn.click();
+      }
     }, 400);
     return;
   }
