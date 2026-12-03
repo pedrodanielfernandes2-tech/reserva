@@ -23,6 +23,7 @@ export default function Page(){
   const [artesUser,setArtesUser]=useState(null);
   const iframeRef = useRef(null);
   const pendingLoginRef = useRef(false);
+  const iframeLoadedRef = useRef(false); // true após o onLoad do iframe disparar
 
   const [salas,setSalas]=useState([]);
   const [reservas,setReservas]=useState([]);
@@ -373,9 +374,10 @@ export default function Page(){
                       setArtesAberto(true);
                       setSecao(null);
                       pendingLoginRef.current=true;
-                      // Se iframe já carregado, envia direto; onLoad é backup p/ 1ª carga
+                      // Só envia direto se iframe JÁ carregou (onLoad já disparou antes)
+                      // Se ainda não carregou, o onLoad vai enviar quando terminar
                       setTimeout(()=>{
-                        if(iframeRef.current?.contentWindow && pendingLoginRef.current){
+                        if(iframeRef.current?.contentWindow && pendingLoginRef.current && iframeLoadedRef.current){
                           pendingLoginRef.current=false;
                           iframeRef.current.contentWindow.postMessage({type:"adl_open_login"},"*");
                         }
@@ -500,7 +502,7 @@ export default function Page(){
           )}
           {artesAberto&&secaoArtes&&(
             <div style={{width:"100%",height:"calc(100vh - 86px)",display:"flex",flexDirection:"column"}}>
-              <iframe ref={iframeRef} src={`/artes.html${secaoArtes==="formulario"||secaoArtes.startsWith("g-")||secaoArtes==="equipe"?"":secaoArtes==="historico"?"?tab=historico":""}`} key="artes-frame" style={{width:"100%",flex:1,border:"none",display:"block"}} title="Solicitação de Artes" onLoad={()=>{if(pendingLoginRef.current){pendingLoginRef.current=false;setTimeout(()=>{if(iframeRef.current?.contentWindow)iframeRef.current.contentWindow.postMessage({type:"adl_open_login"},"*");},200);}}}/>
+              <iframe ref={iframeRef} src={`/artes.html${secaoArtes==="formulario"||secaoArtes.startsWith("g-")||secaoArtes==="equipe"?"":secaoArtes==="historico"?"?tab=historico":""}`} key="artes-frame" style={{width:"100%",flex:1,border:"none",display:"block"}} title="Solicitação de Artes" onLoad={()=>{iframeLoadedRef.current=true;if(pendingLoginRef.current){pendingLoginRef.current=false;setTimeout(()=>{if(iframeRef.current?.contentWindow)iframeRef.current.contentWindow.postMessage({type:"adl_open_login"},"*");},200);}}}/>
             </div>
           )}
 
